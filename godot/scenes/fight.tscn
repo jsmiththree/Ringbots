@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/move_aim.tscn" id="3_aim"]
 [ext_resource type="PackedScene" path="res://scenes/attack_aim.tscn" id="4_attack"]
 [ext_resource type="PackedScene" path="res://scenes/await_ring.tscn" id="5_await"]
+[ext_resource type="PackedScene" path="res://scenes/shot_trail.tscn" id="6_trail"]
 
 [node name="Fight" type="Node3D" unique_id=185875409]
 script = ExtResource("1_fight")
@@ -19,6 +20,9 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="AwaitRing" parent="." unique_id=2110807912 instance=ExtResource("5_await")]
+unique_name_in_owner = true
+
+[node name="ShotTrail" parent="." instance=ExtResource("6_trail")]
 unique_name_in_owner = true
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=1409874682]
@@ -47,7 +51,7 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -80.0
+offset_top = -128.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2

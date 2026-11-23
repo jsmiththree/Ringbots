@@ -15,6 +15,9 @@ func _initialize() -> void:
 	failed += _checked(_test_active_result_cancels_and_pauses())
 	failed += _checked(_test_replace_becomes_wind_down())
 	failed += _checked(_test_rejected_orders())
+	failed += _checked(_test_extend_active_keeps_the_slide())
+	failed += _checked(_test_adopt_order_resumes_without_opening())
+	failed += _checked(_test_adopted_startup_opens_on_the_next_tick())
 	if failed > 0:
 		push_error("CombatClock tests failed: %d" % failed)
 		quit(1)
@@ -143,6 +146,75 @@ func _test_rejected_orders() -> int:
 	if not clock.submit_order(99, Order.new(1, 1, 1)):
 		return 0
 	return _fail("an unknown participant should reject the order")
+
+
+func _test_extend_active_keeps_the_slide() -> int:
+	var clock: Clock = Clock.new()
+	var id: int = clock.add_participant(false)
+	if not clock.submit_order(id, Order.new(0, 2, 0)):
+		return _fail("the slide order should be accepted")
+	clock.extend_active(id, 5)
+	if clock.active_of(id) != 5:
+		return _fail("extend during start-up should lengthen the upcoming active window")
+	clock.tick(1)
+	if clock.phase_of(id) != Clock.Phase.ADR or clock.time_left(id) != 5:
+		return _fail("the lengthened active window should start at those frames")
+	clock.extend_active(id, 7)
+	if clock.time_left(id) != 7:
+		return _fail("extend during the active window should raise the frames left")
+	clock.tick(1)
+	if clock.time_left(id) != 6:
+		return _fail("an extended active window should spend on the next tick")
+	clock.extend_active(id, 3)
+	if clock.time_left(id) != 6:
+		return _fail("extend should not shorten the frames left")
+	var idle: Clock = Clock.new()
+	var waiter: int = idle.add_participant(true)
+	idle.extend_active(waiter, 4)
+	if idle.phase_of(waiter) != Clock.Phase.WAITING:
+		return _fail("extend should leave a waiting participant waiting")
+	return 0
+
+
+func _test_adopt_order_resumes_without_opening() -> int:
+	var clock: Clock = Clock.new()
+	var id: int = clock.add_participant(false)
+	var opened: Array = [0]
+	var order: Order = Order.new(9, 4, 1, null, func(_clock: Clock, _id: int) -> Variant:
+		opened[0] += 1
+		return null
+	)
+	if not clock.adopt_order(id, order, Clock.Phase.ADR, 2):
+		return _fail("adopt should place an order that is already active")
+	if opened[0] != 0 or clock.phase_of(id) != Clock.Phase.ADR or clock.time_left(id) != 2:
+		return _fail("adopt should keep the active frames and not open the window again")
+	clock.tick(1)
+	if clock.time_left(id) != 1 or opened[0] != 0:
+		return _fail("an adopted active window should spend without opening")
+	if clock.adopt_order(id, Order.new(0, 1, 0), Clock.Phase.STU, 0):
+		return _fail("adopt should refuse a participant that already has an order")
+	return 0
+
+
+func _test_adopted_startup_opens_on_the_next_tick() -> int:
+	var clock: Clock = Clock.new()
+	var actor: int = clock.add_participant(false)
+	var target: int = clock.add_participant(false)
+	var order: Order = Order.new(0, 1, 0, null, func(hook_clock: Clock, _id: int) -> Variant:
+		hook_clock.submit_order(target, Order.new(0, 3, 0))
+		return null
+	)
+	if not clock.adopt_order(actor, order, Clock.Phase.STU, 0):
+		return _fail("adopt should place a start-up that is ready to open")
+	clock.tick(1)
+	if clock.phase_of(actor) != Clock.Phase.ADR:
+		return _fail("a spent start-up should open on the next tick")
+	if clock.phase_of(target) != Clock.Phase.STU or clock.time_left(target) != 0:
+		return _fail("an order submitted while a window opens should wait for the next tick")
+	clock.tick(1)
+	if clock.phase_of(target) != Clock.Phase.ADR or clock.time_left(target) != 3:
+		return _fail("the submitted order should open on the following tick")
+	return 0
 
 
 func _checked(result: Variant) -> int:

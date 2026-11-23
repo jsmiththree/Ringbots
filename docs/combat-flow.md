@@ -32,8 +32,8 @@ Time stays frozen through that choice. Start-up, active time, and wind-down (`ST
 
 Two extra constraints:
 
-- Line of sight between the Rightfighter and their Ringbot is required to issue a command. The source prints Rightfighter.
 - A Ranged projectile hits allies if they are on its path. Drone and Missile are the techniques that ignore allies.
+- The attacker picks a target part as a condition of selecting an action.
 
 ## Win conditions
 

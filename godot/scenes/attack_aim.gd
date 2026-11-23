@@ -26,6 +26,12 @@ var _aim_yaw: float = 0.0
 var _target_center: Vector3 = Vector3.ZERO
 var _target_radius: float = 0.0
 var _full_intent: bool = false
+var _holding: bool = false
+var _held_yaw: float = 0.0
+var _committed_origins: PackedVector3Array = PackedVector3Array()
+var _committed_yaws: PackedFloat32Array = PackedFloat32Array()
+var _committed_ranges: PackedFloat32Array = PackedFloat32Array()
+var _committed_scopes: PackedFloat32Array = PackedFloat32Array()
 
 @onready var _cone: MeshInstance3D = %Cone
 
@@ -45,7 +51,21 @@ func set_active(enabled: bool) -> void:
 	_active = enabled
 
 
+func set_hold(enabled: bool, yaw: float) -> void:
+	_holding = enabled
+	_held_yaw = yaw
+
+
+func set_committed(origins: PackedVector3Array, yaws: PackedFloat32Array, ranges: PackedFloat32Array, scopes: PackedFloat32Array) -> void:
+	_committed_origins = origins
+	_committed_yaws = yaws
+	_committed_ranges = ranges
+	_committed_scopes = scopes
+
+
 func aim_yaw() -> float:
+	if _holding:
+		return _held_yaw
 	_track_cursor()
 	return _aim_yaw
 
@@ -65,7 +85,8 @@ func set_attack(origin: Vector3, facing_degrees: float, range_meters: float, tur
 
 
 func _process(_delta: float) -> void:
-	_track_cursor()
+	if _active:
+		_track_cursor()
 	_redraw()
 
 
@@ -107,23 +128,31 @@ func _track_cursor() -> void:
 func _redraw() -> void:
 	var mesh: ImmediateMesh = _cone.mesh as ImmediateMesh
 	mesh.clear_surfaces()
-	_cone.visible = _active
-	if not _active:
-		return
-	var at: Vector3 = _origin
-	at.y = 0.05
-	_draw_cone(mesh, at, _facing_degrees, _turn_arc_degrees, true, RANGE_COLOR)
-	at.y = 0.07
-	_draw_filled_cone(mesh, at, _aim_yaw, _scope_degrees, ATTACK_FILL)
-	at.y = 0.08
-	_draw_center(mesh, at, _aim_yaw, ATTACK_COLOR)
-	_draw_ring(mesh, _target_center, _target_radius, ATTACK_COLOR)
-	if _full_intent:
-		_draw_ring(mesh, _target_center, _target_radius + INTENT_RING_GAP, ATTACK_COLOR)
+	var showing: bool = _active or _holding or _committed_origins.size() > 0
+	_cone.visible = showing
+	if _active or _holding:
+		var at: Vector3 = _origin
+		var yaw: float = _held_yaw if _holding else _aim_yaw
+		if _active:
+			at.y = 0.05
+			_draw_cone(mesh, at, _facing_degrees, _turn_arc_degrees, true, RANGE_COLOR)
+		at.y = 0.07
+		_draw_filled_cone(mesh, at, yaw, _scope_degrees, _range_meters, ATTACK_FILL)
+		at.y = 0.08
+		_draw_center(mesh, at, yaw, _range_meters, ATTACK_COLOR)
+		_draw_ring(mesh, _target_center, _target_radius, ATTACK_COLOR)
+		if _full_intent:
+			_draw_ring(mesh, _target_center, _target_radius + INTENT_RING_GAP, ATTACK_COLOR)
+	for index: int in _committed_origins.size():
+		var committed_at: Vector3 = _committed_origins[index]
+		committed_at.y = 0.07
+		_draw_filled_cone(mesh, committed_at, _committed_yaws[index], _committed_scopes[index], _committed_ranges[index], ATTACK_FILL)
+		committed_at.y = 0.08
+		_draw_center(mesh, committed_at, _committed_yaws[index], _committed_ranges[index], ATTACK_COLOR)
 
 
-func _draw_filled_cone(mesh: ImmediateMesh, at: Vector3, center_yaw: float, half_degrees: float, color: Color) -> void:
-	if _range_meters <= INNER_RADIUS:
+func _draw_filled_cone(mesh: ImmediateMesh, at: Vector3, center_yaw: float, half_degrees: float, reach: float, color: Color) -> void:
+	if reach <= INNER_RADIUS:
 		return
 	var half: float = maxf(half_degrees, 0.0)
 	if half <= 0.0:
@@ -137,9 +166,9 @@ func _draw_filled_cone(mesh: ImmediateMesh, at: Vector3, center_yaw: float, half
 		var yaw_a: float = lerpf(left_yaw, right_yaw, float(step) / float(steps))
 		var yaw_b: float = lerpf(left_yaw, right_yaw, float(step + 1) / float(steps))
 		var inner_a: Vector3 = at + _direction(yaw_a) * INNER_RADIUS
-		var outer_a: Vector3 = at + _direction(yaw_a) * _range_meters
+		var outer_a: Vector3 = at + _direction(yaw_a) * reach
 		var inner_b: Vector3 = at + _direction(yaw_b) * INNER_RADIUS
-		var outer_b: Vector3 = at + _direction(yaw_b) * _range_meters
+		var outer_b: Vector3 = at + _direction(yaw_b) * reach
 		mesh.surface_add_vertex(inner_a)
 		mesh.surface_add_vertex(outer_a)
 		mesh.surface_add_vertex(outer_b)
@@ -174,15 +203,15 @@ func _draw_ring(mesh: ImmediateMesh, center: Vector3, radius: float, color: Colo
 	_draw_solid(mesh, points, color)
 
 
-func _draw_center(mesh: ImmediateMesh, at: Vector3, yaw_degrees: float, color: Color) -> void:
+func _draw_center(mesh: ImmediateMesh, at: Vector3, yaw_degrees: float, reach: float, color: Color) -> void:
 	var direction: Vector3 = _direction(yaw_degrees)
 	var side: Vector3 = Vector3(-direction.z, 0.0, direction.x)
 	var points: PackedVector3Array = PackedVector3Array()
 	points.append(at + direction * INNER_RADIUS)
-	points.append(at + direction * _range_meters)
+	points.append(at + direction * reach)
 	_draw_solid(mesh, points, color)
-	var neck: Vector3 = at + direction * _range_meters
-	var tip: Vector3 = at + direction * (_range_meters + ARROW_LENGTH)
+	var neck: Vector3 = at + direction * reach
+	var tip: Vector3 = at + direction * (reach + ARROW_LENGTH)
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	mesh.surface_set_color(color)
 	mesh.surface_add_vertex(tip)

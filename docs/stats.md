@@ -19,6 +19,7 @@ Source: combat stat list, and the part-to-stat mapping. Abbreviations are the on
 | Type | TYP | Categorical | Which terrains the leg set performs best on. Values are in [resolution.md](resolution.md). |
 | Propulsion | PRP | Continuous | Movement speed. |
 | Evasion | EVA | Continuous | Ability to dodge. |
+| Defence | DEF | Continuous | Influences the Ringbot's ability to reduce incoming damage. |
 | Proximity | PRX | Continuous | Influences Grapple attacks. |
 | Remoteness | REM | Continuous | Influences Ranged attacks. |
 | Affinity | AFF | Continuous | Bonus from the part's Attribute. |
@@ -32,10 +33,8 @@ Left and right arms are separate parts. Each one contributes the arm stat set. L
 | --- | --- |
 | Head | Attribute, Armour, Power, Rate of Success, Charge, Active, Radiation, Range, Reach, Uses |
 | Arm (left and right, each) | Attribute, Armour, Power, Rate of Success, Charge, Active, Radiation, Range, Reach |
-| Leg set | Attribute, Type, Armour, Propulsion, Evasion, Proximity, Remoteness |
+| Leg set | Attribute, Type, Armour, Propulsion, Evasion, Defence, Proximity, Remoteness |
 | Pair-ring | Affinity |
 | Frame | RAM Slots |
 
 Resolution talks about the user's Power, Rate of Success, and similar as single values, and about Total Armour. The source does not say whether those are summed, taken from the part that is acting, or combined some other way.
-
-Defence is referenced by Damage, by the Aim Shot quirk, and by Enfeebled. It is not in this stat list.

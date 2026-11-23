@@ -11,7 +11,7 @@ A Ringbot is six components. Every component is universal and can be swapped ont
 | Head | Protects the head and torso. The Ringbot is defeated when its unarmoured head takes unmitigated damage, whatever state the other parts are in. |
 | Arms (left and right) | Protect the arms and shoulders. Each arm is its own component. |
 | Leg set | Protects the waist and lower body. Governs movement. |
-| Frame | The skeleton the other parts fasten to. Default shape is bipedal; limbs take the shape of the part equipped on them. Built to keep working with rare maintenance. |
+| Frame | The skeleton the other parts fasten to. Default shape is bipedal; limbs take the shape of the part equipped on them. Built to keep working with rare maintenance. All Frames are identical in function and only differ cosmetically. |
 | Pair-ring | The processor and the remote control, issued as a matched pair. |
 
 The control pair is two rings. One has the controller interface and is worn on the non-dominant hand, interface toward the palm. The other sits in the Frame, between the vertebrae of the upper back. The Ringfighter drives that Ringbot by bringing both hands together and using the dominant hand on the controls.
@@ -22,7 +22,7 @@ Head and Arm parts each have a Technique, which adds an effect on top of the act
 
 ## Prototype body
 
-The prototype is top-down. The four parts that have Armour are drawn: Head, left arm, right arm, and leg set. Frame and Pair-ring have no Armour stat.
+The prototype is top-down. The four parts that have Armour are drawn: Head, left arm, right arm, and leg set. Frame and Pair-ring have no Armour stat. The Ringbot faces toward its arm parts, centered on the space between them. Its orientation does not prevent parts from being targeted.
 
 ![Top-down part layout. The inner circle is the Head, the upper-left quadrant is the Left Arm, the upper-right is the Right Arm, and the lower portion is the Legs.](images/top-down-parts.png)
 

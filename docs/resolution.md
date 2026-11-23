@@ -1,36 +1,38 @@
 # Combat resolution
 
-Source: the combat function list, field of view, cross-crush, leg types, and the mechanical glossary. Inputs are what the source names. None of these are written as formulas, and no constants are given.
+Source: the combat function list, field of view, cross-crush, leg types, and the mechanical glossary. Inputs are what the source names. Each output has an example function. The source says those examples show the intended relationships between inputs, and that their exact form, scaling, and units are left to the engineer. Durations are measured in time rather than frames, so they do not depend on the frame rate.
 
 "User" is the Ringbot the value is about, unless an input says Source or Target. Those labels are kept as printed, including where the same idea is worded differently on neighboring rows.
+
+The Critical Hit example and the Dampening example are the same exported image. The prose defines the two thresholds differently.
 
 ## Timing
 
 Combat time is real, except when a player Ringbot is waiting for an order. The command loop is in [combat-flow.md](combat-flow.md).
 
-| Output | Abbr. | Type | Meaning | Inputs |
+| Output | Abbr. | Meaning | Inputs | Example |
 | --- | --- | --- | --- | --- |
-| Boot Time | BTT | Continuous | Time to reach Neutral at the start of combat. | User's RAM, user's Propulsion. |
-| Action Start-up | STU | Discrete | Time to perform an action, measured from Neutral. | User's RAM, user's Charge. |
-| Action Duration | ADR | Discrete | How long the action is active. | User's Active. |
-| Action Wind-down | WND | Discrete | Time to return to Neutral after the action. | User's RAM, user's Radiation. |
+| Boot Time | BTT | Time to reach Neutral at the start of combat. | User's RAM, user's Propulsion. | ![Boot Time example](images/example-boot-time.png) |
+| Action Start-up | STU | Time to perform an action, measured from Neutral. | User's RAM, user's Charge. | ![Action Start-up example](images/example-startup.png) |
+| Action Duration | ADR | How long the action is active. | User's Active. | ![Action Duration example](images/example-duration.png) |
+| Action Wind-down | WND | Time to return to Neutral after the action. | User's RAM, user's Radiation. | ![Action Wind-down example](images/example-wind-down.png) |
 
 The worked example in the source runs an action as start-up, then active time, then wind-down (`STU`, then `ADR`, then `WND`), unless something interrupts it.
 
-| Output | Abbr. | Type | Meaning | Inputs |
+| Output | Abbr. | Meaning | Inputs | Example |
 | --- | --- | --- | --- | --- |
-| Hitstun | HST | Discrete | How long a hit keeps the target from returning to Neutral. | User's Charge, user's Radiation. |
-| Hitstop | HTS | Discrete | How long combat freezes to sell the impact. | User's Damage. |
+| Hitstun | HST | How long a hit keeps the target from returning to Neutral. | User's Start-up, user's Wind-down. | ![Hitstun example](images/example-hitstun.png) |
+| Hitstop | HTS | How long combat freezes to emphasize the impact. It increases relative to the Damage dealt. | User's Damage. | ![Hitstop example](images/example-hitstop.png) |
 
 ## Damage
 
-| Output | Abbr. | Type | Meaning | Inputs |
+| Output | Abbr. | Meaning | Inputs | Example |
 | --- | --- | --- | --- | --- |
-| Damage | DMG | Discrete | Damage dealt to parts that were hit. | User's Power, user's Affinity, user's Proximity or Remoteness, user's RAM, user's Intent, target's Defence. |
-| Intent | INT | Continuous | Percent scalar on damage. | User's Rate of Success, user's RAM, user's Affinity, user's Proximity or Remoteness, user's Centering, target's Evasion. |
-| Dampening | DMP | Binary | True when the incoming action's Intent is under 100%. | Source's Intent. |
-| Critical Hit | CRT | Binary | True when the action's Intent is 200% or more. | User's Intent. |
-| Cross-Crush | CRC | Continuous | Extra damage scalar from the target's pushback trajectory. | Target's Pushback Distance, target's Pushback Rate. |
+| Damage | DMG | Damage dealt to parts that were hit. | User's Power, user's Affinity, user's Proximity or Remoteness, user's RAM, user's Intent, target's Defence. | ![Damage example](images/example-damage.png) |
+| Intent | INT | Percent scalar on damage. | User's Rate of Success, user's Affinity, user's Proximity or Remoteness, user's Centering, target's Evasion. | ![Intent example](images/example-intent.png) |
+| Dampening | DMP | True when the incoming action's Intent is under 100%. | Source's Intent. | ![Dampening example](images/example-intent-compare.png) |
+| Critical Hit | CRT | True when the action's Intent is 200% or more. | User's Intent. | ![Critical Hit example](images/example-intent-compare.png) |
+| Cross-Crush | CRC | Extra damage scalar from the target's pushback trajectory. It increases as the incoming attack approaches a head-on angle against that trajectory. | Target's Pushback Distance, target's Pushback Rate, the angle between the target's pushback trajectory and the incoming attack. | ![Cross-Crush example](images/example-cross-crush.png) |
 
 Proximity is the Grapple input. Remoteness is the Ranged input.
 
@@ -46,21 +48,21 @@ Each Ringbot has a field of view. The centerline points straight ahead. The radi
 
 ![Field of view: a forward cone with a centerline, rooted at the Ringbot.](images/field-of-view.png)
 
-| Output | Abbr. | Type | Meaning | Inputs |
+| Output | Abbr. | Meaning | Inputs | Example |
 | --- | --- | --- | --- | --- |
-| Scope | SCP | Continuous | How far off the facing direction a target can still be selected. | User's Attribute. |
-| Centering | CTR | Continuous | Angle from the target to the centerline of the action's Scope. | User's Scope. |
-| Size | SIZ | Continuous | Space the Ringbot occupies. | User's RAM. |
+| Scope | SCP | How far off the facing direction a target can still be selected. | User's Attribute. | ![Scope example](images/example-scope.png) |
+| Centering | CTR | Angle from the target to the centerline of the action's Scope, as a percentage. | User's Scope, target's position. | ![Centering example](images/example-centering.png) |
+| Size | SIZ | Space the Ringbot occupies. | User's RAM. | ![Size example](images/example-size.png) |
 
 The Scope *value* is this derived tolerance. The Scope *class* on an action (Standard, Wide, Narrow, Unrestricted) is defined in [actions.md](actions.md).
 
-| Output | Abbr. | Type | Meaning | Inputs |
+| Output | Abbr. | Meaning | Inputs | Example |
 | --- | --- | --- | --- | --- |
-| Pushback Distance | PBD | Continuous | How far damage pushes the target backward. | Source's Damage, user's RAM, user's total Armour. |
-| Pushback Rate | PBR | Continuous | How fast that push moves the target. | Source's Damage, user's RAM, user's total Armour. |
-| Poise | POI | Continuous | Resistance to being interrupted by an opponent's attack. | Source's Damage, user's RAM, user's total Armour. |
-| Travel | TRV | Continuous | The rate at which a Ringbot may move in a single action. | User's Type, user's Propulsion, user's RAM. |
-| Torque | TRQ | Continuous | The rate at which the Ringbot can rotate along its centerpoint. | User's RAM, user's Proximity or Remoteness. |
+| Pushback Distance | PBD | How far damage pushes the target backward. | Source's Damage, user's RAM, user's total Armour. | ![Pushback Distance example](images/example-pushback-distance.png) |
+| Pushback Rate | PBR | How fast that push moves the target. | Source's Damage, user's RAM, user's total Armour. | ![Pushback Rate example](images/example-pushback-rate.png) |
+| Poise | POI | Resistance to being interrupted by an opponent's attack. | Source's Damage, user's RAM, user's total Armour. | ![Poise example](images/example-poise.png) |
+| Travel | TRV | The rate at which a Ringbot may move in a single action. | User's Type, user's Propulsion, user's RAM. | ![Travel example](images/example-travel.png) |
+| Torque | TRQ | The rate at which the Ringbot can rotate along its centerpoint. | User's RAM, user's Propulsion. | ![Torque example](images/example-torque.png) |
 
 Cross-Crush applies when the target is already in pushback and that pushback trajectory points toward the Ringbot that is hitting it. In the source figures the bottom Ringbot hits the middle one and pushes it upward, while a second hit comes from the top Ringbot at a downward angle. Potency increases from the first figure to the third. No angles are given.
 
@@ -83,6 +85,18 @@ Leg Type is the leg set's Type stat. It changes how well movement actions work o
 | Sea | Shore and underwater. |
 | Float | Performs well everywhere. |
 | Tank | Unaffected by terrain. |
+
+The source also prints a grid. `++` is on a leg type's best terrains. `+` is on every terrain for Float. `-` fills the other cells, including every cell for Tank.
+
+| Leg type | Plains | Desert | Rocky | Valley | Grasslands | Forest | City | Interior | Shore | Underwater |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Air | ++ | ++ | - | - | - | - | - | - | - | - |
+| Multi-legged | - | - | ++ | ++ | - | - | - | - | - | - |
+| Two-legged | - | - | - | - | ++ | ++ | - | - | - | - |
+| Wheels | - | - | - | - | - | - | ++ | ++ | - | - |
+| Sea | - | - | - | - | - | - | - | - | ++ | ++ |
+| Float | + | + | + | + | + | + | + | + | + | + |
+| Tank | - | - | - | - | - | - | - | - | - | - |
 
 ## Terms
 

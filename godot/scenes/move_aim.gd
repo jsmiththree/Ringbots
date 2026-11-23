@@ -21,6 +21,10 @@ var _blocked_centers: PackedVector3Array = PackedVector3Array()
 var _blocked_radii: PackedFloat32Array = PackedFloat32Array()
 var _chosen: Vector3 = Vector3.ZERO
 var _has_point: bool = false
+var _holding: bool = false
+var _held: Vector3 = Vector3.ZERO
+var _committed_from: PackedVector3Array = PackedVector3Array()
+var _committed_to: PackedVector3Array = PackedVector3Array()
 
 @onready var _range_ring: MeshInstance3D = %Range
 @onready var _marker: MeshInstance3D = %Marker
@@ -46,6 +50,16 @@ func set_active(enabled: bool) -> void:
 		_has_point = false
 
 
+func set_hold(enabled: bool, point: Vector3) -> void:
+	_holding = enabled
+	_held = point
+
+
+func set_committed(origins: PackedVector3Array, destinations: PackedVector3Array) -> void:
+	_committed_from = origins
+	_committed_to = destinations
+
+
 func set_move(origin: Vector3, facing_degrees: float, profile: MoveProfile, blocked_centers: PackedVector3Array, blocked_radii: PackedFloat32Array) -> void:
 	_origin = origin
 	_facing_degrees = facing_degrees
@@ -55,7 +69,8 @@ func set_move(origin: Vector3, facing_degrees: float, profile: MoveProfile, bloc
 
 
 func _process(_delta: float) -> void:
-	_track_cursor()
+	if _active:
+		_track_cursor()
 	_redraw()
 
 
@@ -105,8 +120,7 @@ func _track_cursor() -> void:
 			offset = offset * (limit / span)
 	var chosen: Vector3 = flat_origin + offset
 	for index: int in _blocked_centers.size():
-		var clearance: float = _blocked_radii[index] + MARKER_RADIUS
-		chosen = stop_before(flat_origin, chosen, _blocked_centers[index], clearance)
+		chosen = stop_outside(flat_origin, chosen, _blocked_centers[index], _blocked_radii[index], MARKER_RADIUS)
 	chosen.y = 0.04
 	_chosen = chosen
 	_has_point = true
@@ -117,53 +131,83 @@ func _redraw() -> void:
 	var marker_mesh: ImmediateMesh = _marker.mesh as ImmediateMesh
 	range_mesh.clear_surfaces()
 	marker_mesh.clear_surfaces()
+	var showing: bool = (_active and _has_point) or _holding or _committed_from.size() > 0
 	_range_ring.visible = _active
-	_marker.visible = _active and _has_point
-	if not _active:
-		return
-	var ring_at: Vector3 = _origin
-	ring_at.y = 0.05
-	_draw_reach(range_mesh, ring_at, LINE_WIDTH, REACH_COLOR)
-	_draw_blocked(range_mesh)
-	if not _has_point:
-		return
-	var from: Vector3 = ring_at
+	_marker.visible = showing
+	if _active:
+		var ring_at: Vector3 = _origin
+		ring_at.y = 0.05
+		_draw_reach(range_mesh, ring_at, LINE_WIDTH, REACH_COLOR)
+		_draw_blocked(range_mesh)
+		if _has_point:
+			_draw_path(marker_mesh, _origin, _chosen)
+	elif _holding:
+		_draw_path(marker_mesh, _origin, _held)
+	for index: int in _committed_from.size():
+		_draw_path(marker_mesh, _committed_from[index], _committed_to[index])
+
+
+func _draw_path(mesh: ImmediateMesh, origin: Vector3, destination: Vector3) -> void:
+	var from: Vector3 = origin
 	from.y = 0.04
-	var toward: Vector3 = _chosen - from
+	var toward: Vector3 = destination - from
 	toward.y = 0.0
 	var span: float = toward.length()
+	var at: Vector3 = destination
+	at.y = 0.04
 	if span > MARKER_RADIUS:
-		var end: Vector3 = _chosen - toward * (MARKER_RADIUS / span)
-		end.y = _chosen.y
+		var end: Vector3 = at - toward * (MARKER_RADIUS / span)
+		end.y = at.y
 		var path: PackedVector3Array = PackedVector3Array()
 		path.append(from)
 		path.append(end)
-		_draw_dashed(marker_mesh, path, false, LINE_WIDTH, TARGET_COLOR)
-	_draw_ring(marker_mesh, _chosen, MARKER_RADIUS, 0.06, TARGET_COLOR)
+		_draw_dashed(mesh, path, false, LINE_WIDTH, TARGET_COLOR)
+	_draw_ring(mesh, at, MARKER_RADIUS, 0.06, TARGET_COLOR)
+
+
+static func stop_outside(start: Vector3, end: Vector3, center: Vector3, radius: float, padding: float) -> Vector3:
+	var flat_start: Vector3 = start
+	flat_start.y = 0.0
+	var flat_center: Vector3 = center
+	flat_center.y = 0.0
+	var padded: float = radius + padding
+	if flat_start.distance_to(flat_center) >= padded:
+		return stop_before(start, end, center, padded)
+	return stop_before(start, end, center, radius)
 
 
 static func stop_before(start: Vector3, end: Vector3, center: Vector3, radius: float) -> Vector3:
 	var flat_start: Vector3 = start
 	flat_start.y = 0.0
-	var flat_end: Vector3 = end
-	flat_end.y = 0.0
 	var flat_center: Vector3 = center
 	flat_center.y = 0.0
-	var offset: Vector3 = flat_end - flat_start
+	var offset: Vector3 = end - flat_start
+	offset.y = 0.0
 	var span: float = offset.length()
 	if span < 0.0001 or radius <= 0.0:
 		return end
 	var direction: Vector3 = offset / span
 	var from_start: Vector3 = flat_center - flat_start
 	var along: float = from_start.dot(direction)
-	var closest_sq: float = from_start.length_squared() - along * along
+	var start_dist_sq: float = from_start.length_squared()
+	var closest_sq: float = start_dist_sq - along * along
+	if closest_sq < 0.0:
+		closest_sq = 0.0
 	var radius_sq: float = radius * radius
+	if start_dist_sq <= radius_sq:
+		if along <= 0.0:
+			return end
+		var held: Vector3 = flat_start
+		held.y = end.y
+		return held
 	if closest_sq >= radius_sq:
 		return end
-	var half_chord: float = sqrt(maxf(radius_sq - closest_sq, 0.0))
+	var half_chord: float = sqrt(radius_sq - closest_sq)
 	var entry: float = along - half_chord
-	if entry <= 0.0 or entry >= span:
+	if entry >= span or along + half_chord <= 0.0:
 		return end
+	if entry < 0.0:
+		entry = 0.0
 	var stopped: Vector3 = flat_start + direction * entry
 	stopped.y = end.y
 	return stopped

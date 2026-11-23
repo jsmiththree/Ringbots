@@ -49,6 +49,26 @@ func submit_order(participant_id: int, order: Order) -> bool:
 	return true
 
 
+## Places an order that is already underway. Does not run its hooks.
+func adopt_order(participant_id: int, order: Order, phase: int, frames_left: int) -> bool:
+	var participant: Participant = _participant(participant_id)
+	if participant == null or order == null:
+		return false
+	if participant.phase != Phase.WAITING:
+		return false
+	if phase != Phase.STU and phase != Phase.ADR and phase != Phase.WND:
+		return false
+	if frames_left < 0 or order.startup < 0 or order.active < 0 or order.wind_down < 0:
+		return false
+	participant.token += 1
+	participant.order = order
+	participant.phase = phase as Phase
+	participant.time_left = frames_left
+	phase_changed.emit(participant_id, phase)
+	_update_pause()
+	return true
+
+
 func tick(frames: int = 1) -> void:
 	var remaining: int = frames
 	while remaining > 0:
@@ -81,6 +101,28 @@ func active_of(participant_id: int) -> int:
 	if participant == null or participant.order == null:
 		return 0
 	return participant.order.active
+
+
+func extend_active(participant_id: int, frames: int) -> void:
+	if frames <= 0:
+		return
+	var participant: Participant = _participant(participant_id)
+	if participant == null or participant.order == null:
+		return
+	if participant.phase == Phase.STU:
+		if participant.order.active < frames:
+			participant.order.active = frames
+	elif participant.phase == Phase.ADR:
+		if participant.time_left < frames:
+			participant.order.active += frames - participant.time_left
+			participant.time_left = frames
+
+
+func wind_down_of(participant_id: int) -> int:
+	var participant: Participant = _participant(participant_id)
+	if participant == null or participant.order == null:
+		return 0
+	return participant.order.wind_down
 
 
 func payload_of(participant_id: int) -> Variant:

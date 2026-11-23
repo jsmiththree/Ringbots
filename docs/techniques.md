@@ -52,7 +52,7 @@ Durations, factors, and potencies are described relative to a stat. The source d
 | Pushover | The target's Poise becomes 0. Duration follows the user's Power. |
 | Ranged Trap | Applies a conditional Impair that triggers when the target uses a Ranged action. The trap and the Impair together last for a duration relative to the user's Power. |
 | Rapid | Sharply lowers the target's Charge and Radiation. The factor follows the user's Rate of Success. The duration follows the user's Rate of Success. |
-| Reboot | Revives a deactivated target Ringbot. |
+| Reboot | Revives a deactivated target Ringbot without restoring Armor or destroyed parts. |
 | Repair | Restores Armour to the target part, relative to the user's Power. |
 | Restore | Reactivates a deactivated target part and restores Armour relative to the user's Power. |
 | Reversal | The next damaging Grapple against the user deals 0 damage, and the Grapple's source takes the damage that was prevented. Duration follows the user's Power. |
@@ -60,7 +60,7 @@ Durations, factors, and potencies are described relative to a stat. The source d
 | Scout | Raises another Ringbot's Rate of Success. The factor follows the user's Rate of Success. The duration follows the user's Power. |
 | Slipstream | Lowers the target's Propulsion by a factor of the user's Power, and raises the user's Propulsion by that same amount. Duration follows the user's Rate of Success. |
 | Soothe | Restores Armour on every remaining part of another Ringbot. Duration follows the user's Radiation. Potency follows the user's Power. |
-| Stability | Applies Nullify to the user. Duration follows the user's Rate of Success. |
+| Stability | Applies Shroud to the user. Duration follows the user's Rate of Success. |
 | Suppressed | The target can only use movement actions. Duration follows the user's Rate of Success. |
 | Sword | No additional effect. |
 | Temper | Raises the user's Power and Rate of Success by a factor of the user's Rate of Success. Duration follows the user's Power. |

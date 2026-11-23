@@ -21,4 +21,4 @@ A Quirk is an extra effect that comes from the action category. A Technique is a
 
 Parry itself is defined with the other mechanical terms in [resolution.md](resolution.md). It answers Strike, Berserk, Shoot, and Aim Shot.
 
-The Berserk and Aim Shot power boosts have no formula. Aim Shot's quirk names Defence, which is not a base stat.
+The Berserk and Aim Shot power boosts have no formula.

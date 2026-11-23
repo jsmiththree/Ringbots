@@ -42,10 +42,10 @@ The source uses a few words for two different things. These files keep both mean
 
 These are transcribed as written. No formulas or missing stats were filled in.
 
-- Derived values list their inputs. They are not equations.
+- Derived values name their inputs, and each one has an example function. The source leaves the exact form, scaling, and units to the engineer, and it measures durations in time rather than frames. The Critical Hit example is the same exported image as Dampening, while the prose sets those thresholds apart: under 100% for Dampening, and 200% or more for a Critical Hit.
 - Parts each contribute stats, and resolution reads user-level stats such as Power and Rate of Success. How a bot combines the same stat from several parts is not defined.
-- **Defence** is an input to Damage, the Aim Shot quirk, and the Enfeebled status. It is not one of the base stats.
-- Action scopes have no angles or distances. "Specified factor" on techniques and on Clash has no number.
+- Action scopes have no angles or distances. "Specified factor" on techniques, on Clash, and on Braced has no number.
+- The terrain grid marks performance with ++, +, or -. Those marks are not defined. Tank is described as unaffected by terrain, and its row is - in every column.
 - Parry is defined as a term and referenced by Defend and Bind. It has no full timing or input spec.
 - The deployment distance still has no number. The starting layout is the figure in [components.md](components.md).
 - CPU behavior is a weighted decision tree and is planned last. Six individual incentives are listed, and the last one is an unfinished sentence. The team-level list is empty. No weights are written.

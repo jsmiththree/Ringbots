@@ -39,11 +39,11 @@ A result cancels a participant back to waiting, or replaces the time left before
 
 Outsiders change the fight by submitting an order: which participant, and which action. The action carries its three durations and the work to do when the active window opens and closes.
 
-The first order source is a local menu. While time is frozen, a horizontal row of buttons shows the current step. Choosing a part puts that name on a label and swaps the row to that part's actions. Back returns to the parts. The parts follow the flow figure in [combat-flow.md](../docs/combat-flow.md):
+The first order source is a local menu. While time is frozen, the parts sit in one row. Each part is a section, and each action that part can take is a button in that section. Choosing one aims it. A click sets the input, and Lock in submits it. Preview, on that same step, runs that action and every order already underway for that action's length, then holds the end before it repeats. The run uses the same steps as the fight, so a punch that connects starts a push, a push that meets another bot shares, and a shot draws its line when it opens. A bot in neutral stays put until one of those reaches it. Back from the lock returns to aiming. Back from aiming returns to the sections. The parts follow the flow figure in [combat-flow.md](../docs/combat-flow.md):
 
 - Head: no action yet. The placeholder attack is gone.
-- Left arm: Attack. A touch. Each arm has its own range and pushback strength.
-- Right arm: Attack. A touch. Each arm has its own range and pushback strength.
+- Left arm: Punch. A touch.
+- Right arm: Shoot. A ranged hitscan. The aim uses the same cones as a punch, with a longer range and a shorter turn.
 - Legs: Move.
 
 The first two order sources are humans. Each one orders only the participants they own. A CPU policy is a later source that submits on its own. All of them produce the same kind of order. The part menu is one provider of orders, not part of `CombatClock`.
@@ -66,7 +66,7 @@ There is no special "the player" inside `CombatClock`. Adding someone is registe
 | Who is fighting | One test participant, then a second | Ringbots, and anything else that can wait and commit |
 | Who may freeze time | Human-owned participants hold time | A different mode can change the flag |
 | How an order is chosen | Buttons along the bottom. Part, then that part's action | A CPU policy, a replay, then a remote source |
-| What an action does | Kinds are move, touch, ranged, and reaction. The arm attack is a touch. Pushback is a reaction on the bot that was hit. Move stores a destination; start-up is the turn and active time is the slide | Variants on those kinds, then the eight action categories, techniques, and real formulas |
+| What an action does | Kinds are move, touch, ranged, and reaction. The left arm is a punch, a touch. The right arm is a shot, a ranged hitscan. Pushback is a reaction on the bot a punch hit. Move stores a destination; start-up is the turn and active time is the slide | Variants on those kinds, then the eight action categories, techniques, and real formulas |
 | How the fight is drawn | Cubes on the debug grid. The camera eases onto the bot being ordered, then stays put. WASD pans it. The spring arm orbits and zooms within a minimum pitch and a distance range. The fight scene does not move the camera | The joint tree in Ringbot body |
 
 Build this split while there is still one participant. The menu and the marker can be thrown away. The pause rule and the phase timing in `CombatClock` stay.
@@ -88,7 +88,7 @@ This stays outside `CombatClock`. The one cube stands in until the pause and the
 3. A second participant on the same `CombatClock`. One reaches waiting while the other is mid-phase.
 4. A second human owning that other participant, with their own order source. Both sides hold time, so time stays paused until each person has ordered.
 
-Stop there and play it. CPU logic, story, stats, techniques, armour, line of sight, win conditions, and a controller map wait until the fight is worth keeping.
+Stop there and play it. CPU logic, story, stats, techniques, armour, part targeting, win conditions, and a controller map wait until the fight is worth keeping.
 
 ## Two humans
 
@@ -100,7 +100,7 @@ Two controllers on the same machine are enough to play the fight. A remote sourc
 
 A finished fight can be watched again in full, frame for frame, with the decision pauses left out. The replay is another order source. It submits the recorded orders when the clock pauses, then lets time run. The people who first played it are not in that room.
 
-What gets saved is the starting state, including the layout seed, and each order a player, CPU, or remote chose, stamped with the simulation frame it was accepted on. The stamp counts frames `tick` actually advanced. Time spent choosing a part is not a frame, so it is not in the file. The payload is that choice: a move is the kind, the part, and the destination, and a touch is the kind, the part, and the aim yaw. The key presses that only moved the menu stay out of the file. An order a hook submits is not a choice. Playback submits the saved choices and the hooks build those reactions again.
+What gets saved is the starting state, including the layout seed, and each order a player, CPU, or remote chose, stamped with the simulation frame it was accepted on. The stamp counts frames `tick` actually advanced. Time spent choosing a part is not a frame, so it is not in the file. The payload is that choice: a move is the kind, the part, and the destination, a touch is the kind, the part, and the aim yaw, and a shot is the kind, the part, and the aim yaw. The key presses that only moved the menu stay out of the file. An order a hook submits is not a choice. Playback submits the saved choices and the hooks build those reactions again.
 
 Playback ticks one frame at a time, the same way a live fight does while it is running. Boot time and hitstop are combat frames, so they stay in the watch. Anything that moves a participant has to come from an order and from `tick`. A later physics body, or a random roll with no seed, would make the same file play differently.
 
@@ -108,24 +108,30 @@ The game keeps those files so a fight can be saved, opened again, and handed to 
 
 ## Ground move
 
-Choosing Move aims on the floor. The outline is the reach in every direction. The pointer shows a line and a circle, and that point stays inside the outline. A click commits the point. Back cancels.
+Choosing Move aims on the floor. The outline is the reach in every direction. The pointer shows a line and a circle, and that point stays inside the outline. A click sets the point, and Lock in submits it. The reach outline goes away once the point is set. The line and the destination stay until the move is finished.
 
 The bot turns first, then moves straight. Turn rate and travel rate are separate fields on a move profile, so a later part can fill them. The stand-in profile turns 15 degrees a frame, and at a travel rate of 1 it can cover 4 meters in 28 frames when it is already facing that way. Turning still shortens the reach, and the profile removes 30 percent of that front-to-back drop so the rear point is skimmed into an arc. The forward point stays. The outline and the committed point use that same reach. A shorter point uses the same speed and fewer frames. The order payload is the input: the kind, the part, and the destination. The frame counts are derived from that point and the leg profile. Start-up is the turn. Active time is the slide. Wind-down is 0 until a recovery is chosen.
 
-The aim marker is its own scene. The fight tells it the center and the reach, and does not draw the ring. The clock does not know the floor. Each step comes from that order and from `tick`.
+The aim marker is its own scene. The fight tells it the center and the reach, and does not draw the ring. Each other bot is circled at the sum of the body radii. The marker stops short of that circle when the mover is outside the margin. Standing inside the margin still cannot cross the circle. Each slide frame uses that same circle, so a move cannot walk through a body. The clock does not know the floor. Each step comes from that order and from `tick`.
 
 ## Touch
 
-An arm attack is a touch. Choosing it aims on the floor, and a click commits a direction. Back cancels. The range and the pushback strength are fields on that arm, so the two arms can differ. The stand-in range is 2 meters from the attacker's center.
+The left arm punch is a touch. Choosing it aims on the floor. A click sets the direction, and Lock in submits it. Back from the lock returns to aiming. The range and the pushback strength are fields on that arm. The stand-in range is 2 meters from the attacker's center.
 
-Two cones are drawn. The dotted translucent cone is the arc the bot can face during the attack's start-up, using its turn rate. The translucent solid cone is the attack's Scope, centered on the chosen facing, with a solid line down that center. That center stays inside the turn arc. The Scope cone's edges can hang past it, so a target can be caught off-center when the bot cannot turn far enough to face it. The stand-in Scope is 30 degrees off the chosen facing. The source names Scope and Centering, and Intent uses Centering, and it gives no angle and no falloff. While aiming, one bot whose body enters that Scope and the range is the target. The test uses that bot's radius, so a larger body can be caught by the edge of the Scope. If several qualify, the body nearest the center line is taken, and if those gaps match, the closer bot is taken. That bot is drawn with a red ring around its base. A second ring means the center line meets the body, which is where a part could be chosen later. The hit uses that same choice, so only the targeted bot is pushed, still at full strength.
+Two cones are drawn while aiming. The dotted translucent cone is the arc the bot can face during the attack's start-up, using its turn rate. The translucent solid cone is the attack's Scope, centered on the chosen facing, with a solid line down that center. That center stays inside the turn arc. The Scope cone's edges can hang past it, so a target can be caught off-center when the bot cannot turn far enough to face it. The turn arc goes away once the direction is set. The scope cone and the center line stay through start-up. Once the attack is active they go away, and they stay away through wind-down. The stand-in Scope is 30 degrees off the chosen facing. The source names Scope and Centering, and Intent uses Centering, and it gives no angle and no falloff. While aiming, one bot whose body enters that Scope and the range is the target. The test uses that bot's radius, so a larger body can be caught by the edge of the Scope. If several qualify, the body nearest the center line is taken, and if those gaps match, the closer bot is taken. That bot is drawn with a red ring around its base. A second ring means the center line meets the body, which is where a part could be chosen later. The hit uses that same choice, so only the targeted bot is pushed, still at full strength.
 
 The order payload is the input: the kind, the arm, and the aim yaw. The range, Scope, and strength stay on the arm. When the active window opens, the hit is read from that payload. A click on empty ground commits that direction anyway.
 
-Pushback is a reaction on the bot that was hit. That bot's profile turns the strength into meters and a slide speed. The stand-in moves 1 meter per point of strength, at 0.125 meters a frame. The hook puts the resulting destination on the reaction order, and the slide reads that order. A replay does not store the reaction. The clock does not know the range or the strength.
+Pushback is a reaction on the bot that was hit. That bot's profile turns the strength into meters and a slide speed. The stand-in moves 1 meter per point of strength, at 0.125 meters a frame. The hook puts the full push on the reaction order, and the slide reads that order. When that slide meets another bot, the two split the remaining push along the line between them. The other bot gets a reaction for its share, and a bot already being pushed keeps the added distance on that same order. A committed move, punch, or shot is not shoved aside. A move still stops at a body. A replay does not store the reaction. The clock does not know the range or the strength.
+
+## Shoot
+
+The right arm is a shot. Choosing it aims with the same cones as a punch. A click sets the direction, and Lock in submits it. The dotted turn arc is shorter because the start-up is shorter. The stand-in turns for 2 frames, so the arc is 30 degrees to either side at the stand-in turn rate. The scope cone stays 30 degrees. The stand-in range is 8 meters.
+
+The shot is a line along the chosen direction. The first body that line meets stops it, and an ally on the line counts. A clear line runs out to the range. While the shot is active, that line is drawn and then it goes away. It does not push, and it does not deal damage yet. The order payload is the kind, the arm, and the aim yaw. The range and the scope stay on the arm. When the active window opens, the line is read from that payload and from where the bodies are. A replay does not store the line. The clock does not know the range.
 
 ## Stand-ins
 
-The touch timings and the pushback conversion are numbers chosen for the prototype. The design document lists inputs for these and does not yet give formulas. Those numbers live on the profiles, not in the transcribed rules. The move rates above are the same kind of stand-in.
+The touch timings, the shot timings, and the pushback conversion are numbers chosen for the prototype. The design document lists inputs for these and leaves the exact form, scaling, and units to the engineer. It measures those durations in time. The prototype still counts frames. Those numbers live on the profiles, not in the transcribed rules. The move rates above are the same kind of stand-in.
 
 The eight action categories, techniques, status conditions, and derived combat values stay in `docs/` until `CombatClock` is worth extending.
